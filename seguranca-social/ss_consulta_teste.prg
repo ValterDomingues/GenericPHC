@@ -57,30 +57,30 @@ LPARAMETERS tcNiss, tcPass, tcNissTrab, tdInicio, tdFim, ;
 LOCAL cInicio, cFim, cChave
 
 IF EMPTY(tcNiss) OR tcNiss = "00000000000" OR EMPTY(tcPass) OR tcPass = "PALAVRA_PASSE_PSI"
-   Log("Preencha cNissEe e cPassword no inicio de ss_consulta_teste.prg.")
+   SsLog("Preencha cNissEe e cPassword no inicio de ss_consulta_teste.prg.")
    RETURN
 ENDIF
 IF tdFim < tdInicio
-   Log("A data fim tem de ser igual ou posterior a data inicio.")
+   SsLog("A data fim tem de ser igual ou posterior a data inicio.")
    RETURN
 ENDIF
 
 cInicio = IsoData(tdInicio)
 cFim    = IsoData(tdFim)
 
-Log("Host de contratos: " + tcUrlContratos)
-Log("Host de comunicacoes: " + tcUrlComunicacoes)
-Log("Periodo " + cInicio + " a " + cFim)
-Log("")
+SsLog("Host de contratos: " + tcUrlContratos)
+SsLog("Host de comunicacoes: " + tcUrlComunicacoes)
+SsLog("Periodo " + cInicio + " a " + cFim)
+SsLog("")
 
 ConsultaComunicacoes(tcUrlComunicacoes, tcNiss, tcPass, tcNissTrab, tlWsa, tlDireto)
-Log("")
+SsLog("")
 cChave = PesquisaContratos(tcUrlContratos, tcNiss, tcPass, tcNissTrab, cInicio, cFim, tlWsa, tlDireto)
 IF NOT EMPTY(cChave)
    GetDadosContratos(tcUrlContratos, tcNiss, tcPass, cChave, tlWsa, tlDireto, tnTentativas, tnEspera)
 ENDIF
-Log("")
-Log("Ficheiros em " + cPasta)
+SsLog("")
+SsLog("Ficheiros em " + cPasta)
 ENDPROC
 
 
@@ -92,7 +92,7 @@ cAction = "http://interfaces.webservice.contrato.segsocial.pt#ObterComunicacoes"
 cBody = "<vo:obterComunicacoes>" + NosNiss(tcNissTrab, "list-niss-trabalhador") + "</vo:obterComunicacoes>"
 cXml = EnvelopeSs(cBody, IIF(tlWsa, cAction, ""), tcUrl, tlWsa)
 
-Log("--- Consultar comunicacoes ---")
+SsLog("--- Consultar comunicacoes ---")
 IF NOT SsPost(tcUrl, cAction, cXml, tcNiss, tcPass, tlDireto, ;
       cPasta + "comunicacoes_pedido.xml", cPasta + "comunicacoes_resposta.xml", @nHttp, @cResp)
    RETURN
@@ -100,15 +100,15 @@ ENDIF
 
 loXml = XmlDoc(cResp)
 IF VARTYPE(loXml) <> "O"
-   Log("A resposta nao e XML. HTTP " + ALLTRIM(STR(nHttp)) + ". Ver comunicacoes_resposta.xml.")
+   SsLog("A resposta nao e XML. HTTP " + ALLTRIM(STR(nHttp)) + ". Ver comunicacoes_resposta.xml.")
    RETURN
 ENDIF
 
-Log("codigo-resultado " + NoTexto(loXml, "codigo-resultado") + " " + NoTexto(loXml, "mensagens-erro"))
-Log(FaultTexto(loXml))
+SsLog("codigo-resultado " + NoTexto(loXml, "codigo-resultado") + " " + NoTexto(loXml, "mensagens-erro"))
+SsLog(FaultTexto(loXml))
 
 loNos = loXml.selectNodes("//*[local-name()='comunicacao']")
-Log("Comunicacoes: " + ALLTRIM(STR(loNos.Length)))
+SsLog("Comunicacoes: " + ALLTRIM(STR(loNos.Length)))
 FOR n = 0 TO loNos.Length - 1
    loNo = loNos.item(n)
    cTipo = Filho(loNo, "tipoComunicacao")
@@ -118,7 +118,7 @@ FOR n = 0 TO loNos.Length - 1
    CASE cTipo = "1"
       cTipo = "nao aceite"
    ENDCASE
-   Log("  " + Filho(loNo, "nissTrabalhador") + " " + Filho(loNo, "nomeTrabalhador") + ;
+   SsLog("  " + Filho(loNo, "nissTrabalhador") + " " + Filho(loNo, "nomeTrabalhador") + ;
       " | " + cTipo + ;
       " | comunicada " + Filho(loNo, "dataComunicacao") + ;
       " | inicio " + Filho(loNo, "inicioContrato") + ;
@@ -140,7 +140,7 @@ cBody = "<vo:pesquisaContratos>" + ;
 cAction = "http://interfaces.webservice.contrato.segsocial.pt/ContratoSEI/pesquisaContratos"
 cXml = EnvelopeSs(cBody, IIF(tlWsa, cAction, ""), tcUrl, tlWsa)
 
-Log("--- Consultar contratos: pesquisaContratos ---")
+SsLog("--- Consultar contratos: pesquisaContratos ---")
 IF NOT SsPost(tcUrl, "", cXml, tcNiss, tcPass, tlDireto, ;
       cPasta + "contratos_pesquisa_pedido.xml", cPasta + "contratos_pesquisa_resposta.xml", @nHttp, @cResp)
    RETURN ""
@@ -148,13 +148,13 @@ ENDIF
 
 loXml = XmlDoc(cResp)
 IF VARTYPE(loXml) <> "O"
-   Log("A resposta nao e XML. HTTP " + ALLTRIM(STR(nHttp)) + ". Ver contratos_pesquisa_resposta.xml.")
+   SsLog("A resposta nao e XML. HTTP " + ALLTRIM(STR(nHttp)) + ". Ver contratos_pesquisa_resposta.xml.")
    RETURN ""
 ENDIF
 
 cChave = NoTexto(loXml, "chave")
-Log("chave " + cChave)
-Log(FaultTexto(loXml))
+SsLog("chave " + cChave)
+SsLog(FaultTexto(loXml))
 RETURN cChave
 ENDPROC
 
@@ -167,7 +167,7 @@ cAction = "http://interfaces.webservice.contrato.segsocial.pt/ContratoSEI/getDad
 cBody = "<vo:getDadosContratos><chave>" + XmlEsc(tcChave) + "</chave></vo:getDadosContratos>"
 cXml = EnvelopeSs(cBody, IIF(tlWsa, cAction, ""), tcUrl, tlWsa)
 
-Log("--- Consultar contratos: getDadosContratos ---")
+SsLog("--- Consultar contratos: getDadosContratos ---")
 FOR nTry = 1 TO tnTentativas
    IF NOT SsPost(tcUrl, "", cXml, tcNiss, tcPass, tlDireto, ;
          cPasta + "contratos_dados_pedido.xml", cPasta + "contratos_dados_resposta.xml", @nHttp, @cResp)
@@ -176,18 +176,18 @@ FOR nTry = 1 TO tnTentativas
 
    loXml = XmlDoc(cResp)
    IF VARTYPE(loXml) <> "O"
-      Log("A resposta nao e XML. HTTP " + ALLTRIM(STR(nHttp)) + ". Ver contratos_dados_resposta.xml.")
+      SsLog("A resposta nao e XML. HTTP " + ALLTRIM(STR(nHttp)) + ". Ver contratos_dados_resposta.xml.")
       RETURN
    ENDIF
 
    cCodigo = NoTexto(loXml, "codigo-resultado")
    cMsg = NoTexto(loXml, "mensagens-erro")
-   Log("Tentativa " + ALLTRIM(STR(nTry)) + " codigo-resultado " + cCodigo + " " + cMsg)
-   Log(FaultTexto(loXml))
+   SsLog("Tentativa " + ALLTRIM(STR(nTry)) + " codigo-resultado " + cCodigo + " " + cMsg)
+   SsLog(FaultTexto(loXml))
 
    IF "processado" $ LOWER(cMsg)
       IF nTry < tnTentativas
-         Log("O pedido ainda esta em processamento. Nova leitura dentro de " + ALLTRIM(STR(tnEspera)) + " s.")
+         SsLog("O pedido ainda esta em processamento. Nova leitura dentro de " + ALLTRIM(STR(tnEspera)) + " s.")
          INKEY(tnEspera)
          LOOP
       ENDIF
@@ -200,16 +200,16 @@ IF VARTYPE(loXml) <> "O"
 ENDIF
 
 IF NOT EMPTY(NoTexto(loXml, "nome-ficheiro"))
-   Log("A Seguranca Social devolveu ficheiro " + NoTexto(loXml, "nome-ficheiro") + " (500 ou mais contratos).")
-   Log("O corpo completo esta em contratos_dados_resposta.xml.")
+   SsLog("A Seguranca Social devolveu ficheiro " + NoTexto(loXml, "nome-ficheiro") + " (500 ou mais contratos).")
+   SsLog("O corpo completo esta em contratos_dados_resposta.xml.")
    RETURN
 ENDIF
 
 loNos = loXml.selectNodes("//*[local-name()='contrato']")
-Log("Contratos: " + ALLTRIM(STR(loNos.Length)))
+SsLog("Contratos: " + ALLTRIM(STR(loNos.Length)))
 FOR n = 0 TO loNos.Length - 1
    loNo = loNos.item(n)
-   Log("  " + Filho(loNo, "niss-trabalhador") + " " + Filho(loNo, "nome-trabalhador") + ;
+   SsLog("  " + Filho(loNo, "niss-trabalhador") + " " + Filho(loNo, "nome-trabalhador") + ;
       " | " + Filho(loNo, "modalidade-contrato") + ;
       " | " + Filho(loNo, "inicio-contrato") + " a " + Filho(loNo, "fim-contrato") + ;
       " | " + Filho(loNo, "profissao") + ;
@@ -260,10 +260,10 @@ IF NOT EMPTY(cHeaders)
 ENDIF
 
 IF lOk
-   Log("HTTP " + ALLTRIM(STR(tnHttp)) + " " + tcUrl)
+   SsLog("HTTP " + ALLTRIM(STR(tnHttp)) + " " + tcUrl)
 ELSE
-   Log("Sem resposta HTTP de " + tcUrl)
-   Log(tcResp)
+   SsLog("Sem resposta HTTP de " + tcUrl)
+   SsLog(tcResp)
 ENDIF
 RETURN lOk
 ENDFUNC
@@ -416,7 +416,8 @@ RETURN LEFT(c, 4) + "-" + SUBSTR(c, 5, 2) + "-" + RIGHT(c, 2)
 ENDFUNC
 
 
-PROCEDURE Log
+* SsLog e nao Log: LOG() e a funcao nativa do VFP (logaritmo) e rejeita texto com o erro 11.
+PROCEDURE SsLog
 LPARAMETERS tcLinha
 ? tcLinha
 STRTOFILE(tcLinha + CHR(13) + CHR(10), cResumo, .T.)
